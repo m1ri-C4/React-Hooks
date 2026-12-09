@@ -1,21 +1,22 @@
-import { Component } from "react";
+import { useState, useEffect } from "react";
 import { APIURL, TOKEN } from "../data/api";
 import { Spinner, Alert } from "react-bootstrap";
 import CommentList from "./CommentList";
 import PostComment from "./PostComment";
 
-class GetComment extends Component {
-    state = {
-        comments: [],
-        isLoading: false,
-        fetchError: null,
-    };
+function GetComment({ asin }) {
 
-    getComments = async () => {
-        this.setState({ comments: [], isLoading: true, fetchError: null });
+    const [comments, setComments] = useState([]);
+    const [isLoading, setIsLoading] = useState(false);
+    const [fetchError, setFetchError] = useState(null);
+
+    const getComments = async () => {
+        setComments([]);
+        setIsLoading(true);
+        setFetchError(null);
 
         try {
-            const response = await fetch(APIURL + this.props.asin, {
+            const response = await fetch(APIURL + asin, {
                 headers: {
                     Authorization: `Bearer ${TOKEN}`,
                 },
@@ -24,16 +25,16 @@ class GetComment extends Component {
                 throw new Error(`HTTP ${response.status}`);
             }
             const data = await response.json();
-            this.setState({ comments: data });
+            setComments(data);
 
         } catch (err) {
-            this.setState({ fetchError: err.message });
+            setFetchError(err.message);
         } finally {
-            this.setState({ isLoading: false })
+            setIsLoading(false);
         }
     }
 
-    deleteComment = async (id) => {
+    const deleteComment = async (id) => {
         try {
             const response = await fetch(APIURL + id, {
                 method: "DELETE",
@@ -42,32 +43,21 @@ class GetComment extends Component {
             if (!response.ok) {
                 throw new Error(`HTTP ${response.status}`);
             }
-            this.setState((prevState) => ({
-                comments: prevState.comments.filter((item) => item._id !== id)
-            }));
+            setComments((prev) => prev.filter((item) => item._id !== id));
 
         } catch (err) {
-            this.setState({ fetchError: err.message });
+            setFetchError(err.message);
         }
     };
 
-    componentDidMount() {
-        if (this.props.asin) {
-            this.getComments();
+    useEffect(() => {
+        if (asin) {
+            getComments();
         }
-    }
+    }, [asin]);
 
-    componentDidUpdate(prevProps) {
-        if (
-            prevProps.asin !== this.props.asin &&
-            this.props.asin
-        ) {
-            this.getComments();
-        }
-    }
-
-    render() {
-        if (!this.props.asin) {
+    {
+        if (!asin) {
             return (
                 <Alert variant="secondary">
                     Seleziona un libro per visualizzare le recensioni.
@@ -78,13 +68,13 @@ class GetComment extends Component {
             <div>
                 <h4>Recensioni</h4>
 
-                {this.state.isLoading && (<Spinner animation="border" variant="primary" />)} {/*se il caricamento è in corso, mostra lo spinner*/}
+                {isLoading && (<Spinner animation="border" variant="primary" />)} {/*se il caricamento è in corso, mostra lo spinner*/}
 
-                {this.state.fetchError && (<Alert variant="danger"> {this.state.fetchError}</Alert>)} {/*se è presente un errore, mostra l'alert*/}
+                {fetchError && (<Alert variant="danger"> {fetchError}</Alert>)} {/*se è presente un errore, mostra l'alert*/}
 
-                {!this.state.isLoading && !this.state.fetchError && (<CommentList comments={this.state.comments} deleteComment={this.deleteComment} />)} {/*se il caricamento è terminato e non ci sono errori, mostra la lista delle recensioni */}
+                {!isLoading && !fetchError && (<CommentList comments={comments} deleteComment={deleteComment} />)} {/*se il caricamento è terminato e non ci sono errori, mostra la lista delle recensioni */}
 
-                <PostComment key={this.props.asin} asin={this.props.asin} refresh={this.getComments} />
+                <PostComment key={asin} asin={asin} refresh={getComments} />
             </div>
         );
     }

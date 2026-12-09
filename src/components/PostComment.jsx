@@ -1,25 +1,25 @@
-import { Component } from "react";
+import { useState } from "react";
 import { Form, Button, FormGroup } from "react-bootstrap";
 import { APIURL, TOKEN } from "../data/api";
 
-class PostComment extends Component {
-    state = {
-        comment: "",
-        rate: "1",
-        isLoading: false,
-        fetchError: null,
-    };
+function PostComment({ asin, refresh }) {
 
-    handleSubmit = async (e) => {
+    const [comment, setComment] = useState("");
+    const [rate, setRate] = useState("");
+    const [isLoading, setIsLoading] = useState(false);
+    const [fetchError, setFetchError] = useState(null);
+
+    const handleSubmit = async (e) => {
         e.preventDefault();
 
-        this.setState({ isLoading: true, fetchError: null });
+        setIsLoading(true);
+        setFetchError(null);
 
         try {
             const newComment = {
-                comment: this.state.comment,
-                rate: this.state.rate,
-                elementId: this.props.asin,
+                comment,
+                rate,
+                elementId: asin,
             };
 
             const response = await fetch(APIURL, {
@@ -36,35 +36,36 @@ class PostComment extends Component {
             }
             const save = await response.json();
             console.log(save);
-            this.setState({ comment: "", rate: "" });
+            setComment("");
+            setRate("");
 
-            this.props.refresh();
+            refresh();
         } catch (err) {
-            this.setState({ fetchError: err.message });
+            setFetchError(err.message);
         } finally {
-            this.setState({ isLoading: false })
+            setIsLoading(false);
         }
     };
 
 
 
-    render() {
+    {
         return (
-            <Form onSubmit={this.handleSubmit}>
+            <Form onSubmit={handleSubmit}>
                 <h4 className="mt-2">Aggiungi una recensione</h4>
                 <Form.Group className="mb-3" controlId="comment">
                     <Form.Label>Recensione</Form.Label>
                     <Form.Control as="textarea"
                         rows={3}
-                        value={this.state.comment}
-                        onChange={(e) => this.setState({ comment: e.target.value })}
+                        value={comment}
+                        onChange={(e) => setComment(e.target.value)}
                         required />
                 </Form.Group>
 
                 <FormGroup className="mb-3" controlId="rate">
                     <Form.Label>Valutazione</Form.Label>
-                    <Form.Select value={this.state.rate}
-                        onChange={(e) => this.setState({ rate: e.target.value })}
+                    <Form.Select value={rate}
+                        onChange={(e) => setRate(e.target.value)}
                         required>
                         <option value="">Seleziona una valutazione</option>
                         <option value="1">1</option>
@@ -78,9 +79,9 @@ class PostComment extends Component {
                 <Button
                     variant="primary"
                     type="submit"
-                    disabled={this.state.isLoading}
+                    disabled={isLoading}
                 >
-                    {this.state.isLoading ? "Invio in corso..." : "Invia recensione"}
+                    {isLoading ? "Invio in corso..." : "Invia recensione"}
                 </Button>
 
             </Form>
